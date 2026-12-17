@@ -9,7 +9,7 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
-from deploy import valid_version, activate, install_root
+from deploy import valid_version, activate, install_root, releases_dir
 
 MAX_BYTES=2*1024**3
 MAX_FILES=10000
@@ -37,7 +37,7 @@ def unpack(archive, target):
                 shutil.copyfileobj(src,dst)
             out.chmod(0o755 if member.mode & 0o111 else 0o644)
 
-def install_bundle(root,version,archive,digest):
+def install_bundle(root,version,archive,digest,*,activate_now=True):
     root,archive=Path(root),Path(archive)
     if not valid_version(version) or not re.fullmatch(r"[a-fA-F0-9]{64}",digest):
         raise ValueError("invalid version or SHA-256")
@@ -46,10 +46,10 @@ def install_bundle(root,version,archive,digest):
     root.mkdir(parents=True,exist_ok=True)
     with (root/".lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        releases=root/"releases"
+        releases=releases_dir(root)
         releases.mkdir(exist_ok=True)
         dest=releases/version
-        if dest.exists():
+        if dest.exists() or dest.is_symlink():
             raise FileExistsError(dest)
         with tempfile.TemporaryDirectory(dir=releases) as tmp:
             temp=Path(tmp)
@@ -79,15 +79,17 @@ def install_bundle(root,version,archive,digest):
                 raise ValueError("reserved launcher filename")
             (stage/"server").symlink_to("horizon-server")
             stage.rename(dest)
-        activate(root,version)
+        if activate_now:
+            activate(root,version)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("version")
     p.add_argument("archive")
     p.add_argument("sha256")
+    p.add_argument("--stage-only",action="store_true",help="verify and install without changing current or previous")
     a=p.parse_args()
     try:
-        install_bundle(install_root(),a.version,a.archive,a.sha256)
+        install_bundle(install_root(),a.version,a.archive,a.sha256,activate_now=not a.stage_only)
     except (ValueError,OSError,tarfile.TarError) as error:
         sys.exit("error: "+(str(error) or type(error).__name__))

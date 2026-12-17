@@ -2,12 +2,13 @@
 
 Experimental Linux deployment utility for externally obtained server binaries. Supply an independently verified SHA-256 digest. Releases are stored separately from world data. No automatic external mod downloads.
 
-**Compatibility:** the current implementation still uses legacy `NOVA_*` environment variables; do not reuse previous service credentials. The linked Alpha release predates rebranding.
+**Compatibility:** use `TSACHI_ROOT`. The legacy `NOVA_ROOT` name is still accepted when `TSACHI_ROOT` is not set. The linked Alpha release predates rebranding.
 
 Usage: python3 deploy.py install VERSION HTTPS_URL SHA256
+Switch to an installed version: python3 deploy.py activate VERSION
 Rollback: python3 deploy.py rollback
 
-Set NOVA_ROOT to an absolute writable installation directory. Stop the server before activation or rollback. This prototype rolls back binaries only, not world data. Verify upstream licenses before redistribution. Pterodactyl/Calagopus templates require real-panel validation.
+Set TSACHI_ROOT to an absolute writable installation directory. Stop the server before activation or rollback. This prototype rolls back binaries only, not world data. Verify upstream licenses before redistribution. Pterodactyl/Calagopus templates require real-panel validation.
 
 ## Complete engine bundles
 Use `python3 bundle.py VERSION LOCAL_TAR_GZ SHA256` with an independently verified archive containing an executable `horizon-server` at its root (current development code also recognizes a single `horizon-server-linux-x86_64` wrapper directory). The installer rejects links, special files, unsafe paths and oversized archives. It stages before activation and supports the existing rollback command. Stop all engine processes before activation; world data is not rolled back. The official Horizon v0.2.97 download and digest were verified, but its executable smoke test remains unsuccessful; full compatibility is not established. Do not redistribute Minecraft assets. The `server` alias is not a configured Horizon startup command; use the documented Horizon adapter with explicit world directory.

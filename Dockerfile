@@ -1,7 +1,7 @@
 FROM python:3.12-slim
-WORKDIR /opt/nova
+WORKDIR /opt/tsachi
 COPY deploy.py bundle.py .
 RUN mkdir /data && chown 65532:65532 /data
 USER 65532:65532
-ENV NOVA_ROOT=/data
-ENTRYPOINT ["python3","/opt/nova/deploy.py"]
+ENV TSACHI_ROOT=/data
+ENTRYPOINT ["python3","/opt/tsachi/deploy.py"]

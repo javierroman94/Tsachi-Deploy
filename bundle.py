@@ -5,10 +5,11 @@ import hashlib
 import os
 import re
 import shutil
+import sys
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
-from deploy import valid_version, activate
+from deploy import valid_version, activate, install_root
 
 MAX_BYTES=2*1024**3
 MAX_FILES=10000
@@ -86,4 +87,7 @@ if __name__=="__main__":
     p.add_argument("archive")
     p.add_argument("sha256")
     a=p.parse_args()
-    install_bundle(Path(os.environ["NOVA_ROOT"]),a.version,a.archive,a.sha256)
+    try:
+        install_bundle(install_root(),a.version,a.archive,a.sha256)
+    except (ValueError,OSError,tarfile.TarError) as error:
+        sys.exit("error: "+(str(error) or type(error).__name__))

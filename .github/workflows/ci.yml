@@ -8,4 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -v
-      - run: docker build -t nova-deploy:test .
+      - run: docker build -t tsachi-deploy:test .

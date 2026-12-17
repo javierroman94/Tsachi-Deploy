@@ -17,6 +17,30 @@ class Tests(unittest.TestCase):
             activate(root,"v2")
             rollback(root)
             self.assertEqual((root/"current").resolve(),root/"releases"/"v1")
+    def test_reactivating_keeps_rollback_target(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for v in ("v1","v2"):
+                p=root/"releases"/v
+                p.mkdir(parents=True)
+                (p/"server").touch()
+            for v in ("v1","v2","v2"):
+                activate(root,v)
+            rollback(root)
+            self.assertEqual((root/"current").resolve(),root/"releases"/"v1")
+    def test_rollback_without_previous(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError,"no previous"):
+                rollback(Path(d))
+    def test_root_accepts_legacy_name(self):
+        from unittest.mock import patch
+        from deploy import install_root
+        with patch.dict("os.environ",{"NOVA_ROOT":"/old"},clear=True):
+            self.assertEqual(install_root(),Path("/old"))
+        with patch.dict("os.environ",{"NOVA_ROOT":"/old","TSACHI_ROOT":"/new"},clear=True):
+            self.assertEqual(install_root(),Path("/new"))
+        with patch.dict("os.environ",{},clear=True),self.assertRaises(ValueError):
+            install_root()
     def test_reject_http(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
@@ -29,7 +53,6 @@ class Tests(unittest.TestCase):
 
     def test_digest_mismatch_preserves_current(self):
         from unittest.mock import patch, MagicMock
-        import io
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
             p=root/"releases"/"v1"

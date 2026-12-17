@@ -1,6 +1,16 @@
-import argparse, hashlib, os, re, tempfile, urllib.request, fcntl
+import argparse, hashlib, os, re, sys, tempfile, urllib.request, fcntl
 from pathlib import Path
 from urllib.parse import urlparse
+
+def install_root():
+    """TSACHI_ROOT; acepta NOVA_ROOT durante la transición."""
+    value=os.environ.get("TSACHI_ROOT") or os.environ.get("NOVA_ROOT")
+    if not value:
+        raise ValueError("set TSACHI_ROOT to an absolute directory")
+    root=Path(value)
+    if not root.is_absolute():
+        raise ValueError("TSACHI_ROOT must be absolute")
+    return root
 
 def valid_version(v):
     return bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}",v))
@@ -10,6 +20,8 @@ def activate(root, version):
         raise ValueError("invalid release")
     current=root/"current"
     old=os.readlink(current) if current.is_symlink() else None
+    if old=="releases/"+version:
+        return  # ya está activa: no perder la versión anterior para rollback
     if old:
         swap_link(root,"previous",old)
     swap_link(root,"current","releases/"+version)
@@ -56,6 +68,8 @@ def install(root,version,url,digest):
     activate(root,version)
 
 def rollback(root):
+    if not (root/"previous").is_symlink():
+        raise ValueError("no previous release to roll back to")
     target=os.readlink(root/"previous")
     version=target.removeprefix("releases/")
     if target!="releases/"+version:
@@ -68,17 +82,18 @@ def main():
     i=sub.add_parser("install")
     for arg in ("version","url","sha256"):
         i.add_argument(arg)
+    sub.add_parser("activate").add_argument("version")
     sub.add_parser("rollback")
     sub.add_parser("status")
     a=p.parse_args()
-    root=Path(os.environ["NOVA_ROOT"])
-    if not root.is_absolute():
-        raise ValueError("NOVA_ROOT must be absolute")
+    root=install_root()
     root.mkdir(parents=True,exist_ok=True)
     with (root/".lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         if a.command=="install":
             install(root,a.version,a.url,a.sha256)
+        elif a.command=="activate":
+            activate(root,a.version)
         elif a.command=="rollback":
             rollback(root)
         else:
@@ -87,4 +102,7 @@ def main():
                 print(name+": "+(os.readlink(link) if link.is_symlink() else "(none)"))
 
 if __name__=="__main__":
-    main()
+    try:
+        main()
+    except (ValueError,OSError) as error:
+        sys.exit("error: "+(str(error) or type(error).__name__))

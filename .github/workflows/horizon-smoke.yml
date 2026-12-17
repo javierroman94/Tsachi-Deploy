@@ -23,15 +23,7 @@ jobs:
           set -euo pipefail
           tar -tzf horizon.tar.gz > archive-layout.txt
           head -20 archive-layout.txt
-          grep -E '/horizon-server
-          export NOVA_ROOT="$RUNNER_TEMP/nova-horizon"
-          python3 bundle.py v0.2.97 horizon.tar.gz 57422db46533e077277ef1505dcc03805d52d15f3a213200569118c36c5f7cc9
-          python3 deploy.py status
-          timeout 20 "$NOVA_ROOT/current/horizon-server" --version
-          timeout 20 "$NOVA_ROOT/current/horizon-server" --help
-      - name: Report scope
-        run: echo 'Binary CLI smoke test only; no game resources, EULA acceptance, world generation or multiplayer test.'
- archive-layout.txt || true
+          grep -E '(^|/)horizon-server$' archive-layout.txt || true
           export NOVA_ROOT="$RUNNER_TEMP/nova-horizon"
           python3 bundle.py v0.2.97 horizon.tar.gz 57422db46533e077277ef1505dcc03805d52d15f3a213200569118c36c5f7cc9
           python3 deploy.py status

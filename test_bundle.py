@@ -48,3 +48,17 @@ class BundleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 install_bundle(root,"v1",archive,"0"*64)
             self.assertFalse((root/"current").exists())
+
+
+    def test_stage_only_does_not_activate_bundle(self):
+        from deploy import activate
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            archive,digest=self.make(root)
+            install_bundle(root,"v1",archive,digest)
+            install_bundle(root,"v2",archive,digest,activate_now=False)
+            self.assertEqual((root/"current").readlink(),Path("releases/v1"))
+            self.assertFalse((root/"previous").exists())
+            self.assertEqual((root/"releases/v2/server").read_bytes(),b"test")
+            activate(root,"v2")
+            self.assertEqual((root/"previous").readlink(),Path("releases/v1"))

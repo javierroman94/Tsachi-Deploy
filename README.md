@@ -8,6 +8,18 @@ Usage: python3 deploy.py install VERSION HTTPS_URL SHA256
 Switch to an installed version: python3 deploy.py activate VERSION
 Rollback: python3 deploy.py rollback
 
+### Prepare an update without activation
+
+```sh
+python3 deploy.py install VERSION HTTPS_URL SHA256 --stage-only
+python3 bundle.py VERSION LOCAL_TAR_GZ SHA256 --stage-only
+python3 deploy.py status
+# Stop all engine processes, check the staged version, then:
+python3 deploy.py activate VERSION
+```
+
+The optional flag verifies and stages files without changing either activation pointer. Without it, existing installation behavior still activates immediately, so stop the engine first. Activation and rollback reject missing/non-executable binaries, external release symlinks and unexpected server aliases. A broken current binary does not prevent rollback to a valid previous binary. The install root must be controlled by the operator. This does not rehash staged files during activation, verify engine compatibility, or make the two activation pointers crash-transactional; it does not roll back worlds.
+
 Set TSACHI_ROOT to an absolute writable installation directory. Stop the server before activation or rollback. This prototype rolls back binaries only, not world data. Verify upstream licenses before redistribution. Pterodactyl/Calagopus templates require real-panel validation.
 
 ## Complete engine bundles
